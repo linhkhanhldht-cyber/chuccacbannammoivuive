@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Chúc Mừng Năm Mới</title>
+    <style>
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1a0505; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        canvas { display: block; position: absolute; top: 0; left: 0; z-index: 1; }
+
+        /* 1. Đồng hồ đếm ngược phong cách Vintage */
+        #countdown-box {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            color: #d4af37; /* Màu vàng đồng */
+            font-family: 'Georgia', serif; font-size: 90px; font-weight: bold;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.5), 0 0 20px rgba(212, 175, 55, 0.5);
+            z-index: 10; text-align: center;
+        }
+        .vintage-fly {
+            display: inline-block;
+            animation: vintageFly 1s ease-in-out forwards;
+        }
+        @keyframes vintageFly {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1.2); opacity: 0; }
+        }
+
+        /* 2. Lời chúc và vật phẩm bay */
+        .floating-item {
+            position: absolute; bottom: -50px;
+            white-space: nowrap; pointer-events: none; z-index: 5;
+            font-weight: bold; animation: floatUp var(--duration) linear infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-110vh) rotate(var(--rotation)); opacity: 0; }
+        }
+
+        /* Kiểu chữ lời chúc */
+        .wish-text { color: #ffeb3b; text-shadow: 0 0 10px #f44336; font-size: 24px; font-family: 'cursive'; }
+        .lixi { font-size: 40px; }
+        .heart { color: #ff4081; font-size: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="countdown-box"></div>
+    <canvas id="fireworksCanvas"></canvas>
+    <div id="wishes-container"></div>
+
+    <script>
+        const countdownBox = document.getElementById('countdown-box');
+        const wishesContainer = document.getElementById('wishes-container');
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const wishes = [
+            "Chúc An Khang Thịnh Vượng", "Chúc Tiền Tài", "Chúc Sức Khỏe",
+            "Chúc Vạn Sự Như Ý", "Chúc Tinh Thần Tích Cực", "Vui Vẻ", "Hạnh Phúc", "Chúc Ấm No"
+        ];
+        const icons = ["🧨", "🧧", "❤️", "✨", "🧧", "❤️"];
+
+        let timeLeft = 5;
+        let isStarted = false;
+
+        // --- BƯỚC 1: ĐẾM NGƯỢC VINTAGE ---
+        function runCountdown() {
+            if (timeLeft >= 0) {
+                countdownBox.innerHTML = `<div class="vintage-fly">00:00:0${timeLeft}</div>`;
+                timeLeft--;
+                setTimeout(runCountdown, 1000);
+            } else {
+                countdownBox.style.display = 'none';
+                isStarted = true;
+                startFloating(); // Bắt đầu hiệu ứng bay
+            }
+        }
+        runCountdown();
+
+        // --- BƯỚC 2: HIỆU ỨNG BAY (LỜI CHÚC, LÌ XÌ, TRÁI TIM) ---
+        function createFloatingItem(content, isText = true) {
+            const item = document.createElement('div');
+            item.className = 'floating-item ' + (isText ? 'wish-text' : '');
+            if (!isText) item.style.fontSize = Math.random() * 20 + 20 + 'px';
+            
+            item.innerHTML = content;
+            item.style.left = Math.random() * 90 + 'vw';
+            item.style.setProperty('--duration', Math.random() * 4 + 4 + 's');
+            item.style.setProperty('--rotation', (Math.random() - 0.5) * 100 + 'deg');
+            
+            wishesContainer.appendChild(item);
+            
+            // Xóa bỏ element sau khi bay xong để tránh nặng máy
+            setTimeout(() => item.remove(), 8000);
+        }
+
+        function startFloating() {
+            // Cứ mỗi 400ms tạo một vật phẩm mới
+            setInterval(() => {
+                if (Math.random() > 0.4) {
+                    createFloatingItem(wishes[Math.floor(Math.random() * wishes.length)], true);
+                } else {
+                    createFloatingItem(icons[Math.floor(Math.random() * icons.length)], false);
+                }
+            }, 400);
+        }
+
+        // --- BƯỚC 3: PHÁO HOA RỰC RỠ (CANVAS) ---
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let particles = [];
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.velocity = { x: (Math.random() - 0.5) * 12, y: (Math.random() - 0.5) * 12 };
+                this.alpha = 1;
+                this.friction = 0.95;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+            update() {
+                this.velocity.x *= this.friction;
+                this.velocity.y *= this.friction;
+                this.velocity.y += 0.1;
+                this.x += this.velocity.x;
+                this.y += this.velocity.y;
+                this.alpha -= 0.015;
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.fillStyle = 'rgba(26, 5, 5, 0.2)'; // Nền hơi đỏ tối vintage
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (isStarted && Math.random() < 0.1) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height * 0.7;
+                const color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                for (let i = 0; i < 50; i++) {
+                    particles.push(new Particle(x, y, color));
+                }
+            }
+
+            particles.forEach((p, i) => {
+                if (p.alpha > 0) { p.update(); p.draw(); }
+                else { particles.splice(i, 1); }
+            });
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
